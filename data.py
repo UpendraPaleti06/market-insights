@@ -66,6 +66,34 @@ def usd_rate(currency):
     return {"now": float(hist.iloc[-1]), "month_ago": float(month_ago), "year_ago": float(hist.iloc[0])}
 
 
+WORLD_MARKETS = {
+    "^GSPC": "S&P 500 (USA)", "^IXIC": "Nasdaq (USA)", "^N225": "Nikkei 225 (Japan)",
+    "^BSESN": "Sensex (India)", "^HSI": "Hang Seng (Hong Kong)", "^STOXX50E": "Euro Stoxx 50 (Europe)",
+}
+WORLD_CURRENCIES = {"EUR": "Euro", "JPY": "Japanese yen", "INR": "Indian rupee",
+                    "CNY": "Chinese yuan", "GBP": "British pound", "TWD": "Taiwan dollar"}
+
+
+def market_overview():
+    """Front page: today's change for major stock markets, and the US dollar against major currencies."""
+    markets = []
+    for symbol, name in WORLD_MARKETS.items():
+        try:
+            close = yf.Ticker(symbol).history(period="5d")["Close"].dropna()
+            if len(close) >= 2:
+                markets.append({"name": name, "level": float(close.iloc[-1]),
+                                "change_pct": (close.iloc[-1] / close.iloc[-2] - 1) * 100})
+        except Exception:
+            pass
+    currencies = []
+    for code, name in WORLD_CURRENCIES.items():
+        rate = usd_rate(code)
+        if rate:
+            currencies.append({"code": code, "name": name, "now": rate["now"],
+                               "year_change_pct": (rate["now"] / rate["year_ago"] - 1) * 100})
+    return {"markets": markets, "currencies": currencies}
+
+
 def history_insights(monthly_close):
     """Turn up to 10 years of monthly prices into plain facts."""
     c = monthly_close.dropna()

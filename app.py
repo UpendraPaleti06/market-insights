@@ -34,6 +34,11 @@ def get_report(symbol):
     return data.company_report(symbol, profile_lookup=get_profile)
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def get_overview():
+    return data.market_overview()
+
+
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_profile(name, symbol):
     return ai.company_profile(name, symbol)
@@ -115,6 +120,26 @@ for col, company in zip(cols, POPULAR):
 st.caption("For learning only, not financial advice. Prices may be delayed. Data from Yahoo Finance.")
 
 if not query:
+    # Front page: show today's markets, so there is something useful before anyone searches
+    with st.spinner("Loading today's markets..."):
+        overview = get_overview()
+    st.info("👆 Type a company above, or click a Popular button, to see its full report: price in two "
+            "currencies, 10-year chart, health check, news and the AI outlook.")
+    with st.container(border=True):
+        st.subheader("🌍 Today's stock markets")
+        cols = st.columns(3)
+        for n, m in enumerate(overview["markets"]):
+            cols[n % 3].metric(m["name"], f"{m['level']:,.0f}", delta=pct(m["change_pct"]))
+    with st.container(border=True):
+        st.subheader("💵 The US dollar around the world")
+        st.caption("How much 1 US dollar buys. Arrow up: the dollar got stronger over the past year. "
+                   "Arrow down: the dollar got weaker.")
+        cols = st.columns(3)
+        for n, c in enumerate(overview["currencies"]):
+            cols[n % 3].metric(f"{c['name']} ({c['code']})", f"{c['now']:,.2f} {c['code']}",
+                               delta=f"{pct(c['year_change_pct'])} dollar "
+                                     f"{'stronger' if c['year_change_pct'] > 0 else 'weaker'} in 1 year",
+                               delta_color="off")
     st.stop()
 
 matches = get_matches(query)
