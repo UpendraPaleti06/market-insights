@@ -1,6 +1,7 @@
 """app.py - Market Insights: a free public website about companies, prices and currencies.
 Run on my Mac with:  .venv/bin/streamlit run app.py
 """
+import altair as alt
 import streamlit as st
 
 import ai
@@ -78,16 +79,33 @@ with left:
 
     i = report["insights"]
     st.subheader(f"The last {i.get('years_of_data', '?')} years")
-    summary = (
-        f"Over 5 years the price changed {pct(i.get('change_5y_pct'))}"
-        + (f", and over 10 years {pct(i.get('change_10y_pct'))}" if i.get("change_10y_pct") is not None else "")
-        + f". That is about {pct(i.get('yearly_growth_pct'))} a year on average."
-    )
+    # Build the summary only from the facts we actually have
+    parts = []
+    if i.get("years_of_data", 0) < 5:
+        parts.append(f"Price history on this stock exchange only goes back {i.get('years_of_data', '?')} years.")
+    for label, key in (("1 year", "change_1y_pct"), ("5 years", "change_5y_pct"), ("10 years", "change_10y_pct")):
+        if i.get(key) is not None:
+            parts.append(f"Over {label} the price changed {pct(i[key])}.")
+    if i.get("yearly_growth_pct") is not None:
+        parts.append(f"That is about {pct(i['yearly_growth_pct'])} a year on average.")
     if i.get("best_year"):
-        summary += f" Best year: {i['best_year'][0]} ({pct(i['best_year'][1])}). Worst year: {i['worst_year'][0]} ({pct(i['worst_year'][1])})."
-    summary += f" Its biggest fall from a high point was {pct(i.get('biggest_drop_pct'))}."
-    st.write(summary)
-    st.line_chart(report["history"], y_label=f"Price ({report['currency']})")
+        parts.append(f"Best year: {i['best_year'][0]} ({pct(i['best_year'][1])}). "
+                     f"Worst year: {i['worst_year'][0]} ({pct(i['worst_year'][1])}).")
+    if i.get("biggest_drop_pct") is not None:
+        parts.append(f"Its biggest fall from a high point was {pct(i['biggest_drop_pct'])}.")
+    st.write(" ".join(parts))
+
+    # Chart that fits the real prices (doesn't start at zero or stretch into the future)
+    chart_data = report["history"].rename("Price").reset_index()
+    chart_data.columns = ["Date", "Price"]
+    st.altair_chart(
+        alt.Chart(chart_data).mark_line().encode(
+            x=alt.X("Date:T", title=None),
+            y=alt.Y("Price:Q", title=f"Price ({report['currency']})", scale=alt.Scale(zero=False)),
+            tooltip=[alt.Tooltip("Date:T", format="%B %Y"), alt.Tooltip("Price:Q", format=",.2f")],
+        ),
+        width="stretch",
+    )
     with st.expander("Year by year table"):
         st.dataframe(data.history_table(report), hide_index=True, width="stretch")
 

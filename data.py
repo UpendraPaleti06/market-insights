@@ -16,6 +16,24 @@ COUNTRY_CURRENCY = {
 }
 
 
+# Stock exchange endings -> country, used when Yahoo doesn't send the company's country
+EXCHANGE_COUNTRY = {
+    ".NS": "India", ".BO": "India", ".TW": "Taiwan", ".TWO": "Taiwan", ".T": "Japan", ".HK": "Hong Kong",
+    ".SS": "China", ".SZ": "China", ".KS": "South Korea", ".KQ": "South Korea", ".L": "United Kingdom",
+    ".DE": "Germany", ".F": "Germany", ".PA": "France", ".AS": "Netherlands", ".MI": "Italy", ".MC": "Spain",
+    ".SW": "Switzerland", ".TO": "Canada", ".V": "Canada", ".AX": "Australia", ".SA": "Brazil",
+    ".MX": "Mexico", ".SI": "Singapore", ".TA": "Israel", ".CO": "Denmark", ".ST": "Sweden", ".OL": "Norway",
+    ".JO": "South Africa", ".JK": "Indonesia", ".BK": "Thailand",
+}
+
+
+def country_from_symbol(symbol):
+    """Guess the country from the stock exchange ending, like .NS for India."""
+    if "." not in symbol:
+        return None
+    return EXCHANGE_COUNTRY.get("." + symbol.rsplit(".", 1)[1].upper())
+
+
 def search_companies(query, limit=8):
     """Find companies matching a name or ticker. Returns a list of (label, symbol)."""
     try:
@@ -65,9 +83,9 @@ def history_insights(monthly_close):
         "change_1y_pct": change(12),
         "change_5y_pct": change(60),
         "change_10y_pct": change(len(c) - 1) if years > 9 else None,
-        "yearly_growth_pct": ((c.iloc[-1] / c.iloc[0]) ** (1 / years) - 1) * 100,
-        "best_year": (int(yearly.idxmax()), float(yearly.max())) if len(yearly) else None,
-        "worst_year": (int(yearly.idxmin()), float(yearly.min())) if len(yearly) else None,
+        "yearly_growth_pct": ((c.iloc[-1] / c.iloc[0]) ** (1 / years) - 1) * 100 if years >= 2 else None,
+        "best_year": (int(yearly.idxmax()), float(yearly.max())) if len(yearly) >= 2 else None,
+        "worst_year": (int(yearly.idxmin()), float(yearly.min())) if len(yearly) >= 2 else None,
         "biggest_drop_pct": float(drawdown),
     }
 
@@ -91,16 +109,21 @@ def news(ticker, limit=8):
 def company_report(symbol):
     """Everything the website shows about one company."""
     t = yf.Ticker(symbol)
-    info = t.info or {}
     hist = t.history(period="10y", interval="1mo")["Close"].dropna()
     if hist.empty:
         return None
+    meta = t.history_metadata or {}   # comes with the price history, so it is always available
+    try:
+        info = t.info or {}           # extra details; Yahoo sometimes refuses these on cloud servers
+    except Exception:
+        info = {}
 
-    listed_currency = info.get("currency") or "USD"
+    # The currency must come from the price data itself, never be guessed
+    listed_currency = meta.get("currency") or info.get("currency") or "USD"
     currency, divide = MINOR_UNITS.get(listed_currency, (listed_currency, 1))
-    price = (info.get("currentPrice") or info.get("regularMarketPrice") or float(hist.iloc[-1])) / divide
+    price = (meta.get("regularMarketPrice") or info.get("currentPrice") or float(hist.iloc[-1])) / divide
     hist = hist / divide
-    country = info.get("country") or "Unknown"
+    country = info.get("country") or country_from_symbol(symbol) or "Unknown"
     home_currency = COUNTRY_CURRENCY.get(country, currency)
 
     # The currency compared with the US dollar: the listing currency, or the home currency for
@@ -116,7 +139,7 @@ def company_report(symbol):
 
     return {
         "symbol": symbol,
-        "name": info.get("longName") or info.get("shortName") or symbol,
+        "name": info.get("longName") or meta.get("longName") or info.get("shortName") or meta.get("shortName") or symbol,
         "country": country,
         "sector": info.get("sector") or "Unknown",
         "industry": info.get("industry") or "",
