@@ -106,8 +106,30 @@ def news(ticker, limit=8):
     return [i for i in items if i["title"]]
 
 
-def company_report(symbol):
-    """Everything the website shows about one company."""
+def statement_health(ticker):
+    """Backup health check from the yearly financial statements (used when Yahoo withholds the summary)."""
+    health = {"revenue_growth": None, "profit_margin": None, "debt_to_equity": None}
+    try:
+        income = ticker.income_stmt
+        revenue = income.loc["Total Revenue"].dropna()
+        profit = income.loc["Net Income"].dropna()
+        if len(revenue) >= 2 and revenue.iloc[1]:
+            health["revenue_growth"] = revenue.iloc[0] / revenue.iloc[1] - 1
+        if len(revenue) and len(profit) and revenue.iloc[0]:
+            health["profit_margin"] = profit.iloc[0] / revenue.iloc[0]
+        sheet = ticker.balance_sheet
+        debt = sheet.loc["Total Debt"].dropna()
+        equity = sheet.loc["Stockholders Equity"].dropna()
+        if len(debt) and len(equity) and equity.iloc[0]:
+            health["debt_to_equity"] = debt.iloc[0] / equity.iloc[0] * 100
+    except Exception:
+        pass
+    return health
+
+
+def company_report(symbol, profile_lookup=None):
+    """Everything the website shows about one company.
+    profile_lookup(name, symbol) is an optional backup that returns country, sector and industry."""
     t = yf.Ticker(symbol)
     hist = t.history(period="10y", interval="1mo")["Close"].dropna()
     if hist.empty:
@@ -123,7 +145,20 @@ def company_report(symbol):
     currency, divide = MINOR_UNITS.get(listed_currency, (listed_currency, 1))
     price = (meta.get("regularMarketPrice") or info.get("currentPrice") or float(hist.iloc[-1])) / divide
     hist = hist / divide
-    country = info.get("country") or country_from_symbol(symbol) or "Unknown"
+    name = info.get("longName") or meta.get("longName") or info.get("shortName") or meta.get("shortName") or symbol
+    country, sector, industry = info.get("country"), info.get("sector"), info.get("industry")
+    if not (country and sector) and profile_lookup:
+        profile = profile_lookup(name, symbol) or {}
+        country = country or profile.get("country")
+        sector = sector or profile.get("sector")
+        industry = industry or profile.get("industry")
+    country = country or country_from_symbol(symbol) or "Unknown"
+
+    # Health check: the summary if Yahoo sends it, otherwise the yearly statements
+    backup = statement_health(t) if info.get("revenueGrowth") is None else {}
+    revenue_growth = info.get("revenueGrowth", backup.get("revenue_growth"))
+    profit_margin = info.get("profitMargins", backup.get("profit_margin"))
+    debt_to_equity = info.get("debtToEquity", backup.get("debt_to_equity"))
     home_currency = COUNTRY_CURRENCY.get(country, currency)
 
     # The currency compared with the US dollar: the listing currency, or the home currency for
@@ -139,10 +174,10 @@ def company_report(symbol):
 
     return {
         "symbol": symbol,
-        "name": info.get("longName") or meta.get("longName") or info.get("shortName") or meta.get("shortName") or symbol,
+        "name": name,
         "country": country,
-        "sector": info.get("sector") or "Unknown",
-        "industry": info.get("industry") or "",
+        "sector": sector or "Unknown",
+        "industry": industry or "",
         "about": (info.get("longBusinessSummary") or "")[:600],
         "currency": currency,
         "fx_currency": fx_currency,
@@ -155,9 +190,9 @@ def company_report(symbol):
         "insights": history_insights(hist),
         "valuation": {
             "price_to_earnings": info.get("trailingPE"),
-            "revenue_growth_pct": info.get("revenueGrowth") * 100 if info.get("revenueGrowth") is not None else None,
-            "profit_margin_pct": info.get("profitMargins") * 100 if info.get("profitMargins") is not None else None,
-            "debt_to_equity": info.get("debtToEquity"),
+            "revenue_growth_pct": revenue_growth * 100 if revenue_growth is not None else None,
+            "profit_margin_pct": profit_margin * 100 if profit_margin is not None else None,
+            "debt_to_equity": debt_to_equity,
             "high_52_weeks": (info.get("fiftyTwoWeekHigh") or 0) / divide or None,
             "low_52_weeks": (info.get("fiftyTwoWeekLow") or 0) / divide or None,
         },

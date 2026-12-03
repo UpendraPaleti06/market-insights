@@ -63,6 +63,21 @@ def ask(messages):
         raise AIUnavailable("The AI assistant is not set up yet.")
 
 
+def company_profile(name, symbol):
+    """Backup when Yahoo withholds details: ask the AI for the company's home country, sector and industry."""
+    import json
+    question = (
+        f"For the listed company {name} (stock symbol {symbol}), reply with ONLY a JSON object with the keys "
+        '"country" (the country where its headquarters are, for example "Taiwan" or "United States"), '
+        '"sector" and "industry". Use null for anything you are not sure about.'
+    )
+    try:
+        text = ask([{"role": "user", "content": question}])
+        return json.loads(text[text.find("{"): text.rfind("}") + 1])
+    except Exception:
+        return {}
+
+
 def outlook(facts):
     """Positive signs, risks and what to watch, based on the facts."""
     return ask([{"role": "user", "content": SIGNALS_PROMPT + facts}])
