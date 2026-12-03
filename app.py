@@ -24,6 +24,9 @@ st.markdown("""
       padding: .15rem .7rem; margin: 0 .35rem .35rem 0; font-size: .85rem;}
 .mood {display: inline-block; color: white; border-radius: 999px; padding: .2rem .9rem; font-weight: 600;}
 div[data-testid="stMetricValue"] {font-size: 1.7rem;}
+.stApp {background: linear-gradient(180deg, #C9DBFF 0%, #DCE8FF 35%, #E9F0FF 100%);}
+[class*="st-key-card_"] {background: #FFFFFF; border-radius: 1rem; padding: .4rem .6rem;
+                          box-shadow: 0 4px 18px rgba(30, 64, 175, .10); border-color: #C7D7F5 !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -125,12 +128,12 @@ if not query:
         overview = get_overview()
     st.info("👆 Type a company above, or click a Popular button, to see its full report: price in two "
             "currencies, 10-year chart, health check, news and the AI outlook.")
-    with st.container(border=True):
+    with st.container(border=True, key="card_1"):
         st.subheader("🌍 Today's stock markets")
         cols = st.columns(3)
         for n, m in enumerate(overview["markets"]):
             cols[n % 3].metric(m["name"], f"{m['level']:,.0f}", delta=pct(m["change_pct"]))
-    with st.container(border=True):
+    with st.container(border=True, key="card_2"):
         st.subheader("💵 The US dollar around the world")
         st.caption("How much 1 US dollar buys. Arrow up: the dollar got stronger over the past year. "
                    "Arrow down: the dollar got weaker.")
@@ -156,7 +159,7 @@ if not report:
     st.stop()
 
 # ---------- The US dollar against this company's currency ----------
-with st.container(border=True):
+with st.container(border=True, key="card_3"):
     st.subheader("💵 US dollar check")
     fx, cur = report["fx"], report["fx_currency"]
     d1, d2, d3 = st.columns(3)
@@ -175,10 +178,11 @@ left, right = st.columns([3, 2], gap="large")
 
 # ---------- Left: company facts ----------
 with left:
-    with st.container(border=True):
+    with st.container(border=True, key="card_4"):
         st.header(report["name"])
-        tags = [report["country"], report["sector"], report["industry"], f"Symbol {report['symbol']}"]
-        st.markdown("".join(f'<span class="tag">{t}</span>' for t in tags if t and t != "Unknown"),
+        flag = data.FLAGS.get(report["country"], "🌐")
+        tags = [f"{flag} {report['country']}", report["sector"], report["industry"], f"Symbol {report['symbol']}"]
+        st.markdown("".join(f'<span class="tag">{t}</span>' for t in tags if t and "Unknown" not in t),
                     unsafe_allow_html=True)
 
         i = report["insights"]
@@ -193,7 +197,7 @@ with left:
         c3.metric("Price in 1 year", ("Up" if one_year >= 0 else "Down") if one_year is not None else "not available",
                   delta=pct(one_year) if one_year is not None else None)
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_5"):
         st.subheader(f"📅 The last {i.get('years_of_data', '?')} years")
         # Build the summary only from the facts we actually have
         parts = []
@@ -221,13 +225,13 @@ with left:
             y=alt.Y("Price:Q", title=f"Price ({report['currency']})", scale=alt.Scale(zero=False)),
             tooltip=[alt.Tooltip("Date:T", format="%B %Y"), alt.Tooltip("Price:Q", format=",.2f")],
         )
-        st.altair_chart(base.mark_area(color=color, opacity=0.12) + base.mark_line(color=color, strokeWidth=2.5),
-                        width="stretch")
+        chart = (base.mark_area(color=color, opacity=0.12) + base.mark_line(color=color, strokeWidth=2.5))
+        st.altair_chart(chart.properties(background="white"), width="stretch")
         with st.expander("Year by year table"):
             st.dataframe(data.history_table(report), hide_index=True, width="stretch")
 
     v = report["valuation"]
-    with st.container(border=True):
+    with st.container(border=True, key="card_6"):
         st.subheader("🩺 Health check")
         h1, h2, h3 = st.columns(3)
         h1.metric("Sales growth (1 year)", pct(v["revenue_growth_pct"]))
@@ -237,7 +241,7 @@ with left:
         if v["price_to_earnings"]:
             st.caption(f"Price to earnings: {v['price_to_earnings']:.1f}")
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_7"):
         st.subheader("📰 Latest news")
         if not report["news"]:
             st.write("No recent news found.")
@@ -246,7 +250,7 @@ with left:
 
 # ---------- Right: the AI assistant ----------
 with right:
-    with st.container(border=True):
+    with st.container(border=True, key="card_8"):
         st.header("🤖 AI assistant")
         facts = data.facts_for_ai(report)
         with st.spinner("The assistant is reading the history and the news..."):
@@ -269,7 +273,7 @@ with right:
                 st.warning(str(e))
         st.caption("These are signals based on past data and news, not predictions or advice.")
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_9"):
         st.subheader("💬 Ask about this company")
         chats = st.session_state.setdefault("chats", {})
         history = chats.setdefault(symbol, [])

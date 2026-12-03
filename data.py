@@ -67,11 +67,21 @@ def usd_rate(currency):
 
 
 WORLD_MARKETS = {
-    "^GSPC": "S&P 500 (USA)", "^IXIC": "Nasdaq (USA)", "^N225": "Nikkei 225 (Japan)",
-    "^BSESN": "Sensex (India)", "^HSI": "Hang Seng (Hong Kong)", "^STOXX50E": "Euro Stoxx 50 (Europe)",
+    "^GSPC": "🇺🇸 S&P 500 (USA)", "^IXIC": "🇺🇸 Nasdaq (USA)", "^N225": "🇯🇵 Nikkei 225 (Japan)",
+    "^BSESN": "🇮🇳 Sensex (India)", "^HSI": "🇭🇰 Hang Seng (Hong Kong)", "^STOXX50E": "🇪🇺 Euro Stoxx 50 (Europe)",
 }
-WORLD_CURRENCIES = {"EUR": "Euro", "JPY": "Japanese yen", "INR": "Indian rupee",
-                    "CNY": "Chinese yuan", "GBP": "British pound", "TWD": "Taiwan dollar"}
+WORLD_CURRENCIES = {"EUR": "🇪🇺 Euro", "JPY": "🇯🇵 Japanese yen", "INR": "🇮🇳 Indian rupee",
+                    "CNY": "🇨🇳 Chinese yuan", "GBP": "🇬🇧 British pound", "TWD": "🇹🇼 Taiwan dollar"}
+
+# Flags for the countries the site knows about
+FLAGS = {
+    "United States": "🇺🇸", "Taiwan": "🇹🇼", "Japan": "🇯🇵", "China": "🇨🇳", "Hong Kong": "🇭🇰",
+    "South Korea": "🇰🇷", "India": "🇮🇳", "United Kingdom": "🇬🇧", "Germany": "🇩🇪", "France": "🇫🇷",
+    "Netherlands": "🇳🇱", "Ireland": "🇮🇪", "Spain": "🇪🇸", "Italy": "🇮🇹", "Belgium": "🇧🇪", "Finland": "🇫🇮",
+    "Switzerland": "🇨🇭", "Canada": "🇨🇦", "Australia": "🇦🇺", "Brazil": "🇧🇷", "Mexico": "🇲🇽", "Israel": "🇮🇱",
+    "Singapore": "🇸🇬", "Denmark": "🇩🇰", "Sweden": "🇸🇪", "Norway": "🇳🇴", "South Africa": "🇿🇦",
+    "Argentina": "🇦🇷", "Indonesia": "🇮🇩", "Thailand": "🇹🇭",
+}
 
 
 def market_overview():
