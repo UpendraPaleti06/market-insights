@@ -1,10 +1,10 @@
 [theme]
-base = "light"
-primaryColor = "#2563EB"
-backgroundColor = "#DCE8FF"
-secondaryBackgroundColor = "#EEF3FF"
-textColor = "#0F172A"
+base = "dark"
+primaryColor = "#3B82F6"
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#141414"
+textColor = "#FFFFFF"
 font = "sans serif"
-borderColor = "#D5DEEC"
+borderColor = "#333333"
 showWidgetBorder = true
 baseRadius = "0.75rem"

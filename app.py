@@ -20,13 +20,13 @@ st.markdown("""
        color: white; padding: 2rem 2.2rem; border-radius: 1rem; margin-bottom: 1.2rem;}
 .hero h1 {color: white; margin: 0 0 .4rem 0; font-size: 2.4rem;}
 .hero p {color: #E0ECFF; margin: 0; font-size: 1.05rem;}
-.tag {display: inline-block; background: #E8EEF8; color: #1E3A8A; border-radius: 999px;
+.tag {display: inline-block; background: #1F2937; color: #FFFFFF; border-radius: 999px;
       padding: .15rem .7rem; margin: 0 .35rem .35rem 0; font-size: .85rem;}
 .mood {display: inline-block; color: white; border-radius: 999px; padding: .2rem .9rem; font-weight: 600;}
 div[data-testid="stMetricValue"] {font-size: 1.7rem;}
-.stApp {background: linear-gradient(180deg, #C9DBFF 0%, #DCE8FF 35%, #E9F0FF 100%);}
-[class*="st-key-card_"] {background: #FFFFFF; border-radius: 1rem; padding: .4rem .6rem;
-                          box-shadow: 0 4px 18px rgba(30, 64, 175, .10); border-color: #C7D7F5 !important;}
+.stApp {background: #000000;}
+[class*="st-key-card_"] {background: #141414; border-radius: 1rem; padding: .4rem .6rem;
+                          border-color: #333333 !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -226,7 +226,7 @@ with left:
             tooltip=[alt.Tooltip("Date:T", format="%B %Y"), alt.Tooltip("Price:Q", format=",.2f")],
         )
         chart = (base.mark_area(color=color, opacity=0.12) + base.mark_line(color=color, strokeWidth=2.5))
-        st.altair_chart(chart.properties(background="white"), width="stretch")
+        st.altair_chart(chart.properties(background="#141414"), width="stretch")
         with st.expander("Year by year table"):
             st.dataframe(data.history_table(report), hide_index=True, width="stretch")
 
