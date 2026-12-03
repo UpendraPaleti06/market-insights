@@ -13,7 +13,7 @@ For learning only, not financial advice.
 
 ## How it works
 - Data: Yahoo Finance via `yfinance` (free, no key)
-- AI: Llama models through Groq's free API online, or Llama through Ollama on my Mac
+- AI: open models (gpt-oss) through Groq's free API online, or Llama through Ollama on my Mac
 - Website: Streamlit, hosted free on Streamlit Community Cloud
 
 ## Run on my Mac

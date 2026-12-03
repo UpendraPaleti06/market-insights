@@ -1,6 +1,6 @@
 """ai.py - the website's AI brain.
 
-Online (public website): uses Groq's free API, which runs Llama models. Needs GROQ_API_KEY.
+Online (public website): uses Groq's free API, which runs open models such as gpt-oss. Needs GROQ_API_KEY.
 On my Mac without a key: falls back to Llama through Ollama, so I can test for free.
 """
 import os
@@ -8,7 +8,7 @@ import os
 import requests
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]   # try the smarter one first
+GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]   # best first, then backups
 OLLAMA_MODEL = "llama3.2"
 
 SYSTEM_PROMPT = (
